@@ -227,3 +227,19 @@ check([a[1] for a in f7["again"]] == ["completed", "completed"] and f7["verdict"
 saved = finished({**DONE, f"{S1}::#FirstAid::08_Endocrine::02_Physiology": "later"})
 check(saved.card(KETO)["again"][0][1] == "later", "a topic saved for later in a done system still says so")
 print("all passed")
+
+# AnKing's Library: named as such, and its other tags listed first
+from skim.tags import is_library, root_name
+check(is_library("#AK_Library_v12") and not is_library("#AK_Step1_v12"), "library root")
+check(root_name("#AK_Library_v12") == "AnKing Library", root_name("#AK_Library_v12"))
+
+class LibCtx(Plan):
+    def roots(self):
+        return ["#AK_Library_v12", S1, S2]
+
+lib = Analyzer([f"{S1}::#B&B::06_Cardio"], LibCtx(), 0.5)
+lib_more = lib.pane(lib.card([f"{S1}::#B&B::06_Cardio::01_Heart", f"{S2}::#B&B::Renal",
+                              "#AK_Library_v12::#B&B::Renal", f"{S2}::#Amboss::Renal"]))["more"]
+labels = [o["label"] for o in lib_more]
+check(labels[0] == "B&B (AnKing Library)" and "B&B (Step 2)" in labels, labels)
+print("library OK")

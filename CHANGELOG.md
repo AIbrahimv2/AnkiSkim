@@ -3,6 +3,14 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+
+- AnKing's new **#AK_Library** tag: a card's Library tags are named
+  "AnKing Library" and listed first among its other tags. With Stepwise
+  1.7 or later, the Library is one of your resource folders.
+
 ## [1.3.0] - 2026-11-23
 
 ### Added

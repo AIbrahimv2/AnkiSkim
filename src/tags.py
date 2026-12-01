@@ -134,6 +134,16 @@ def step_of(root: str) -> int | None:
     return int(m.group(1)) if m else None
 
 
+def is_library(root: str) -> bool:
+    """AnKing's Library (#AK_Library_v12): one subject tree for every step."""
+    return bool(re.fullmatch(r"#?ak_library(_v\d+)?", root.lower()))
+
+
+def root_name(root: str) -> str:
+    """A root tag for reading: '#AK_Library_v12' -> 'AnKing Library'."""
+    return "AnKing Library" if is_library(root) else pretty(root)
+
+
 def topics_from_search(search: str) -> list[str]:
     """A search for one tag (`tag:X`, `"tag:X"`, `tag:X*`) names a topic."""
     m = re.fullmatch(r'\s*"?tag:([^"\s]+?)\*?"?\s*', search or "")
@@ -425,7 +435,9 @@ class Analyzer:
                 return (1, _STATE_ORDER.get(sys_["state"], 0), -sys_["weight"], key.lower())
             return (2 if not key.startswith("~") else 3, sys_["name"].lower())
 
-        others = sorted(more.values(), key=lambda o: (not o["label"], o["label"].lower()))
+        # AnKing's Library first, then the rest by name.
+        others = [o for _, o in sorted(more.items(), key=lambda kv: (
+            not kv[1]["label"], not is_library(kv[0].split(SEP)[0]), kv[1]["label"].lower()))]
         for o in others:
             o["tags"].sort(key=lambda x: x[0].lower())
         level = facts["level"]
@@ -495,7 +507,7 @@ def _tell_apart(groups: list[tuple[str, dict]], against: Iterable[str] = ()) -> 
         if names[g["label"]] > 1 and SEP in key:
             root = key.split(SEP)[0]
             step = step_of(root)
-            g["label"] += f" (Step {step})" if step else f" ({pretty(root)})"
+            g["label"] += f" (Step {step})" if step else f" ({root_name(root)})"
 
 
 def banks_text(banks: dict) -> str:
