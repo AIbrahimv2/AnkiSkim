@@ -10,6 +10,10 @@ All notable changes to this project are documented here. The format is based on
 - AnKing's new **#AK_Library** tag: a card's Library tags are named
   "AnKing Library" and listed first among its other tags. With Stepwise
   1.7 or later, the Library is one of your resource folders.
+- `e` on a card whose answer you haven't seen keeps it hidden: the
+  back's fields are blurred and the card's own cloze answers blacked
+  out, each until you move the cursor into it, and all of them once the
+  reviewer shows the answer. The card beside them stays on its front.
 - **Esc** leaves the editor: Esc stops typing, and Esc again is done, as
   `q` is (`q` still works).
 

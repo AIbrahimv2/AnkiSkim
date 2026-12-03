@@ -190,6 +190,10 @@ export class Editor {
   private clipMark: string | null = null;
   /** Bumped by each load, so a paste on its way to another note stops. */
   private loads = 0;
+  /** What's covered while you haven't seen the answer (a review on the
+   *  front): fields by index, and a cloze number. Each part uncovers as
+   *  the cursor goes into it. */
+  private secret: { fields: Set<number>; cloze: number | null } | null = null;
   /** The height in pixels a pasted picture is given; 0 for its own size. */
   pasteHeight = 500;
   /** Symbols as you type (-> to →); null while they're off (Settings). */
@@ -224,8 +228,10 @@ export class Editor {
 
   // --- the note ----------------------------------------------------------------
 
-  /** Show a note's fields, the cursor at the start of the first. */
-  load(data: FieldData[]): void {
+  /** Show a note's fields, the cursor at the start of the first. With
+   *  `secret`, the answer's parts start covered. */
+  load(data: FieldData[], secret: { fields: number[]; cloze: number | null } | null = null): void {
+    this.secret = secret && (secret.fields.length || secret.cloze) ? { fields: new Set(secret.fields), cloze: secret.cloze } : null;
     for (const f of this.fields) f.wrap.remove();
     this.fields = data.map((d, i) => {
       const wrap = el("div", "field");
@@ -242,6 +248,7 @@ export class Editor {
       body.addEventListener("input", (e) => this.onInput(e as InputEvent));
       body.addEventListener("paste", (e) => this.onPaste(e));
       wrap.append(head, body);
+      if (this.secret?.fields.has(i)) wrap.classList.add("secret");
       this.el.insertBefore(wrap, this.cursor);
       return { wrap, body, loaded: body.innerHTML };
     });
@@ -1174,15 +1181,48 @@ export class Editor {
     if (!reg || !Mark) return;
     const braces: Range[] = [];
     const answers: Range[] = [];
+    const covered: Range[] = [];
+    const n = this.secret?.cloze ?? null;
     for (const field of this.fields) {
       const f = new Flat(field.body);
       for (const c of clozes(f.text)) {
         braces.push(f.range(c.open, c.inner), f.range(c.answerEnd, c.end));
-        answers.push(f.range(c.inner, c.answerEnd));
+        (c.n === n ? covered : answers).push(f.range(c.inner, c.answerEnd));
       }
     }
     reg.set("cloze-brace", new Mark(...braces));
     reg.set("cloze-answer", new Mark(...answers));
+    reg.set("cloze-secret", new Mark(...covered));
+  }
+
+  /** The cursor went into a covered part: that part shows (a field), or
+   *  all of the card's cloze answers do. */
+  revealAtCursor(): void {
+    const s = this.secret;
+    if (!s) return;
+    let changed = false;
+    if (s.fields.delete(this.field)) {
+      this.fields[this.field]?.wrap.classList.remove("secret");
+      changed = true;
+    }
+    const field = this.fields[this.field];
+    if (s.cloze !== null && field) {
+      const c = clozeAt(new Flat(field.body).text, this.pos);
+      if (c && c.n === s.cloze) {
+        s.cloze = null;
+        this.markClozes();
+        changed = true;
+      }
+    }
+    if (changed && !s.fields.size && s.cloze === null) this.secret = null;
+  }
+
+  /** You've seen the answer (the reviewer showed it): nothing's covered. */
+  reveal(): void {
+    if (!this.secret) return;
+    this.secret = null;
+    for (const f of this.fields) f.wrap.classList.remove("secret");
+    this.markClozes();
   }
 
   /** Half a screen down or up (Ctrl-d / Ctrl-u). */

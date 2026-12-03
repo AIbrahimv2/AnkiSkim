@@ -557,6 +557,12 @@ kbd {
 /* A cloze's braces and number step back; its answer is what you read. */
 ::highlight(cloze-brace) { color: var(--text-3); }
 ::highlight(cloze-answer) { color: var(--focus); }
+/* The answer, while you haven't seen it (e on a review's front): this
+   card's cloze answers are blacked out and the back's fields blurred,
+   each until the cursor goes into it. */
+::highlight(cloze-secret) { color: transparent; background-color: var(--text-3); }
+.field.secret .field-body { filter: blur(6px); user-select: none; }
+.field.secret .field-body img { opacity: 0.4; }
 
 .edit-warn { padding: 8px 16px; border-top: 1px solid var(--line); background: var(--q-soft); color: var(--q); font-size: 12.5px; }
 .edit-foot {

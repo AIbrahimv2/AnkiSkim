@@ -761,6 +761,18 @@ try:
     check(wait_for(f"{SHOWN} === {here.id}"), "on the card the reviewer is on")
     check(json.loads(js(FIELDS)) == list(col.get_note(here.nid).fields), "its note's fields")
     check(js(f"{LENS_ON}.startsWith('This review')"), "on This review, which has it")
+    from skim import notes as skim_notes
+    secret = skim_notes.answer_parts(here.note().note_type(), here.ord, False)["fields"]
+    covered = js("[...document.querySelectorAll('.field')].map((f, i) => f.classList.contains('secret') ? i : -1).filter(i => i >= 0)")
+    check(secret and covered == secret, f"on the front, the answer's fields are blurred ({covered} of {secret})")
+    check(js("document.querySelector('.card-frame.on').contentWindow.skimSide || 'question'") != "answer",
+          "and the card beside them shows its front")
+    for _ in range(secret[0]):
+        press("Tab")
+    check(not js(f"document.querySelectorAll('.field')[{secret[0]}].classList.contains('secret')"),
+          "a blurred field shows once the cursor goes into it")
+    api.on_review_answer(here)
+    check(wait_for("document.querySelectorAll('.field.secret').length === 0"), "and all of them once the reviewer shows the answer")
     press("i")
     press("Escape")
     check(js("document.querySelector('.app').classList.contains('editing')"), "Esc from typing stays in the editor")

@@ -261,6 +261,7 @@ export class App {
       help: () => this.chrome?.toggleHelp(),
       browse: (cid) => void call("browse", { cid }),
       toast: (message, tone) => this.chrome?.toast(message, tone),
+      unseen: (cid) => this.hidden.has(cid),
     });
     this.lensBar = el("div", "lenses");
     this.chips = el("div", "chips");
@@ -353,6 +354,7 @@ export class App {
         // The reviewer showed this card's answer: show it here too, and
         // let its row say what it is (the kept one doesn't).
         this.hidden.delete(e.cid);
+        if (this.edit.active) this.edit.reveal(e.cid);
         this.list.refresh(true);
         this.setSide("answer");
         break;

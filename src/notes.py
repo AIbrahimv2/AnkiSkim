@@ -70,7 +70,29 @@ def payload(col: Collection, cid: int) -> dict | None:
             for i, text in enumerate(note.fields)
         ],
         "problem": problem(note),
+        "answer": answer_parts(model, card.ord, cloze),
     }
+
+
+_FIELD_REF = re.compile(r"\{\{[#^/]?([^{}]+?)\}\}")
+
+
+def _refs(template: str) -> set[str]:
+    """The fields a card template shows ({{Back}}, {{cloze:Text}},
+    {{#Extra}}...), by name."""
+    return {m.group(1).split(":")[-1].strip() for m in _FIELD_REF.finditer(template or "")}
+
+
+def answer_parts(model: dict, ord: int, cloze: bool) -> dict:
+    """What only the answer shows: the fields on the back but not the
+    front (by index), and for a cloze card, its own cloze number. The
+    page covers them while you haven't seen the answer."""
+    tmpls = model.get("tmpls") or []
+    t = tmpls[0 if cloze else ord] if (0 if cloze else ord) < len(tmpls) else {}
+    front, back = _refs(t.get("qfmt", "")), _refs(t.get("afmt", ""))
+    names = [f.get("name", "") for f in model.get("flds") or []]
+    return {"fields": [i for i, n in enumerate(names) if n in back and n not in front],
+            "cloze": ord + 1 if cloze else None}
 
 
 def problem(note) -> str | None:

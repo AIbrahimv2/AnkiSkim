@@ -21,6 +21,8 @@ export interface Note {
   fields: FieldData[];
   /** What Anki's editor would warn about. */
   problem: string | null;
+  /** What only the answer shows: fields by index, this card's cloze. */
+  answer?: { fields: number[]; cloze: number | null };
 }
 
 export interface SessionHost {
@@ -34,6 +36,8 @@ export interface SessionHost {
   help(): void;
   browse(cid: number): void;
   toast(message: string, tone?: "ok" | "info" | "error"): void;
+  /** Whether you haven't seen this card's answer yet (a review's front). */
+  unseen(cid: number): boolean;
 }
 
 /** Save this long after the last change, if nothing saved it sooner. */
@@ -140,10 +144,15 @@ export class EditSession {
     this.note = note;
     this.el.hidden = false;
     this.kind.replaceChildren(el("span", "edit-type", note.notetype), el("span", "edit-card", note.card));
-    this.editor.load(note.fields);
+    this.editor.load(note.fields, this.host.unseen(note.cid) ? note.answer ?? null : null);
     this.setProblem(note.problem);
     this.renderState();
     this.renderStatus();
+  }
+
+  /** The reviewer showed the answer: nothing's covered any more. */
+  reveal(cid: number): void {
+    if (this.note?.cid === cid) this.editor.reveal();
   }
 
   /** Stop editing: what's unsaved is saved, and the table comes back. */
@@ -316,6 +325,7 @@ export class EditSession {
   }
 
   private renderStatus(): void {
+    this.editor.revealAtCursor();
     const mode = this.editor.mode;
     if (this.mode.dataset.mode !== mode) {
       this.mode.dataset.mode = mode;
