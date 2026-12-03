@@ -174,7 +174,13 @@ def edit_from_review() -> None:
     from . import notes
 
     view["extra"] = {**view["extra"], "edit": card.id, "note": notes.payload(mw.col, card.id)}
-    open(back_label="the review", **view)
+    # Shown only once the page has the editor up, so what Skim showed last
+    # never flashes by on the way.
+    window = _get()
+    opener = QApplication.activeWindow()
+    view["topics"] = _topics(view.pop("topic"))
+    window.show_cards(**view, opener=opener if opener is not window else None, back_label="the review", push=False)
+    window.push_then({"type": "view", "view": window.view()}, window.present)
 
 
 # --- the review -----------------------------------------------------------------

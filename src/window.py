@@ -44,6 +44,10 @@ FOLLOW_EVERY = 0.04
 # views, once the first cards are in (moving between them never waits on
 # Python).
 RECOUNT_DELAY_MS = 300
+# The off-screen first show (see SkimWindow._warm_show): after the page has
+# loaded, and held long enough for it to draw once.
+WARM_SHOW_MS = 1500
+WARM_HOLD_MS = 400
 # How long closing waits for the page to hand over an edit it hasn't saved.
 FLUSH_MS = 500
 
@@ -89,6 +93,8 @@ class SkimWindow(QDialog):
                               write=lambda p: update_config(zoom_percent=p))
 
         self._loaded = False
+        self._warmed = False
+        self._warming = False
         self._dirty = False
         # All, read ahead before the window was ever shown (prime): its
         # search runs again when it opens, in case the cards changed.
@@ -476,6 +482,7 @@ class SkimWindow(QDialog):
             self.show_cards(**view)
 
     def present(self, focus: bool = True) -> None:
+        self._warm_hide()  # opened mid-warm: shown for real
         if not self._loaded:
             self.load()
         self.show()
@@ -497,6 +504,30 @@ class SkimWindow(QDialog):
             self.show_cards(push=False)
             self._primed = True
         self.load()
+        QTimer.singleShot(WARM_SHOW_MS, self._warm_show)
+
+    def _warm_show(self) -> None:
+        """Show the window once where nothing is drawn on screen, then hide
+        it: macOS makes a window's native surface on its first show, which
+        made the first open (an e in a review, mostly) about 0.25 s slower
+        than the rest. Never while it's really shown."""
+        if self._warmed or self.isVisible() or not self._loaded:
+            return
+        self._warmed = True
+        dont = Qt.WidgetAttribute.WA_DontShowOnScreen
+        self._warming = True
+        self.setAttribute(dont, True)
+        try:
+            self.show()
+            QTimer.singleShot(WARM_HOLD_MS, self._warm_hide)
+        except Exception:
+            self._warm_hide()
+
+    def _warm_hide(self) -> None:
+        if self._warming:
+            self.hide()
+            self.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen, False)
+            self._warming = False
 
     def load(self) -> None:
         if self._loaded:
@@ -519,6 +550,14 @@ class SkimWindow(QDialog):
             self._loaded = False
             self.load()
 
+    def push_then(self, event: dict, after) -> None:
+        """Push, then call `after` once the page has taken it (at once if
+        the page isn't loaded: it reads the view as it boots)."""
+        if not self._loaded:
+            after()
+            return
+        self.web.evalWithCallback(f"window.skim && window.skim.push({json.dumps(event)});", lambda _: after())
+
     def push(self, event: dict) -> None:
         if self._loaded:
             self.web.eval(f"window.skim && window.skim.push({json.dumps(event)});")
@@ -532,6 +571,8 @@ class SkimWindow(QDialog):
 
     def showEvent(self, ev) -> None:
         super().showEvent(ev)
+        if self._warming:
+            return
         if self._dirty:
             self._dirty = False
             self.push({"type": "changed"})

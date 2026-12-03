@@ -18,7 +18,7 @@ All notable changes to this project are documented here. The format is based on
 - `e` in a review opens the editor straight away, without showing the
   card list first, and it's quick from the first card of a review: Skim
   gets ready as the review starts, and the card list waits until you're
-  done editing.
+  done editing. Nor does the card list flash by on the way.
 
 ## [1.3.0] - 2026-11-23
 
