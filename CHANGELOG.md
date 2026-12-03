@@ -13,6 +13,11 @@ All notable changes to this project are documented here. The format is based on
 - **Esc** leaves the editor: Esc stops typing, and Esc again is done, as
   `q` is (`q` still works).
 
+### Fixed
+
+- Text pasted while editing no longer brings extra space above and below
+  it (a web page's paragraph margins and empty lines).
+
 ### Changed
 
 - `e` in a review opens the editor straight away, without showing the

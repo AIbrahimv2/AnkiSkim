@@ -490,6 +490,19 @@ try:
     check('style="height: 500px; width: auto; object-fit: contain;"' in json.loads(js(FIELDS))[1],
           "at the standard height, 500 pixels, keeping its shape")
     press("u")
+    mime = QMimeData()
+    mime.setHtml('<meta charset="utf-8">\n<p style="margin:0">At <b>puberty</b>, LH is higher.</p>\n<br>')
+    mime.setText("At puberty, LH is higher.")
+    clip.setMimeData(mime)
+    api._window.web.triggerPageAction(QWebEnginePage.WebAction.Paste)
+    wait_for(f"{FIELDS}.includes('puberty')")
+    pasted = json.loads(js(FIELDS))[1]
+    check("<p" not in pasted and "<div" not in pasted and "<br" not in pasted and "\n" not in pasted,
+          f"a pasted paragraph comes without its margins or empty lines ({pasted!r})")
+    press("u")
+    mime = QMimeData()
+    mime.setImageData(picture)
+    clip.setMimeData(mime)
     from skim import settings_page
     r = settings_page.handle({"cmd": "save_settings", "settings": {"pasteHeight": 240}})
     check(r["saved"] and r["config"]["pasteHeight"] == 240, "a height for pasted pictures, saved in Settings")

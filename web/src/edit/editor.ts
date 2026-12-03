@@ -121,7 +121,37 @@ export function cleanPaste(html: string): string {
     }
   };
   tidy(doc.body);
-  return doc.body.innerHTML.trim();
+  return trimBlocks(doc.body).innerHTML.trim();
+}
+
+const BLOCKS = new Set(["DIV", "P", "UL", "OL", "TABLE", "BLOCKQUOTE", "PRE", "H1", "H2", "H3", "H4", "H5", "H6"]);
+
+/** No spacing a paste didn't really have: a paragraph's margins (as a
+ *  div, which has none, as in Anki's editor), the newlines a page puts
+ *  between its blocks, empty lines at either end, and the one paragraph
+ *  most copied text comes in. */
+function trimBlocks(body: HTMLElement): HTMLElement {
+  for (const p of [...body.querySelectorAll("p")]) {
+    const div = body.ownerDocument.createElement("div");
+    div.append(...p.childNodes);
+    p.replaceWith(div);
+  }
+  const blank = (n: Node): boolean =>
+    (n.nodeType === 3 && !(n.textContent ?? "").trim()) ||
+    (n.nodeType === 1 && ((n as Element).tagName === "BR" ||
+      ((n as Element).tagName === "DIV" && !(n as Element).querySelector("img") && !(n.textContent ?? "").trim())));
+  for (const n of [...body.childNodes]) {
+    // Whitespace beside a block shows as nothing, but it's kept as text.
+    if (n.nodeType === 3 && !(n.textContent ?? "").trim()) {
+      const near = [n.previousSibling, n.nextSibling];
+      if (near.some((x) => !x || (x.nodeType === 1 && BLOCKS.has((x as Element).tagName)))) n.remove();
+    }
+  }
+  while (body.firstChild && blank(body.firstChild)) body.firstChild.remove();
+  while (body.lastChild && blank(body.lastChild)) body.lastChild.remove();
+  const only = body.childNodes.length === 1 ? body.firstChild : null;
+  if (only && only.nodeType === 1 && (only as Element).tagName === "DIV") (only as Element).replaceWith(...only.childNodes);
+  return body;
 }
 
 export class Editor {
