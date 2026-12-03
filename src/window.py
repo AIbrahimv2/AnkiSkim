@@ -517,6 +517,10 @@ class SkimWindow(QDialog):
         dont = Qt.WidgetAttribute.WA_DontShowOnScreen
         self._warming = True
         self.setAttribute(dont, True)
+        # Blank while it's up: macOS keeps the window's last frame and shows
+        # it on the next real show, and that mustn't be the card list (e in
+        # a review would flash it before the editor).
+        self.web.eval("document.documentElement.classList.add('skim-warm')")
         try:
             self.show()
             QTimer.singleShot(WARM_HOLD_MS, self._warm_hide)
@@ -528,6 +532,7 @@ class SkimWindow(QDialog):
             self.hide()
             self.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen, False)
             self._warming = False
+            self.web.eval("document.documentElement.classList.remove('skim-warm')")
 
     def load(self) -> None:
         if self._loaded:

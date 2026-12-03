@@ -583,3 +583,9 @@ kbd {
 /* The keys you press, over the rows: all but opaque, as nothing blurs on
    the glass. */
 :root.kit-glass .keycast { background: var(--float); }
+
+/* The off-screen first show (window.py _warm_show): a blank frame for
+   macOS to keep, not the card list. */
+html.skim-warm #root {
+  visibility: hidden;
+}
