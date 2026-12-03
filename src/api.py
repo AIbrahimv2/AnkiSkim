@@ -410,7 +410,11 @@ def set_review_lens(lens: str, push: bool = True) -> None:
 
 def on_review_question(card) -> None:
     """The reviewer moved on: if Skim is open on the review, show this card,
-    front only. Just after the reviewer has drawn it, so it never waits."""
+    front only. Just after the reviewer has drawn it, so it never waits.
+    The first card of a review also gets Skim ready, if the prewarm after
+    startup hasn't yet, so the first e or b is as quick as the rest."""
+    if _window is None or not _window._loaded:
+        QTimer.singleShot(REVIEW_PREWARM_MS, prewarm)
     if following(REVIEW):
         QTimer.singleShot(REVIEW_DELAY_MS, lambda: following(REVIEW) and follow(**_review_view(card, "question")))
 
@@ -425,6 +429,8 @@ def on_review_answer(card) -> None:
 # Anki is busy (a sync, an import: anything with a progress window).
 PREWARM_STEP_MS = 700
 PREWARM_RETRY_MS = 3000
+# After the reviewer has drawn its first card.
+REVIEW_PREWARM_MS = 300
 
 
 def _busy() -> bool:

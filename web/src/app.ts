@@ -178,6 +178,9 @@ export class App {
   /** The editor was opened by e in a review: q saves, closes Skim and
    *  goes back to the review, rather than leaving the table up. */
   private editBack = false;
+  /** e in a review opened the editor: the table's rows and facets wait
+   *  until it's back, so Python is free for the editor. */
+  private listHeld = false;
   private listPanel: HTMLElement;
 
   private list: CardList;
@@ -389,7 +392,10 @@ export class App {
     if (view.edit) this.filter = "all";
     // The editor goes up first, so the table never shows on the way.
     const note = view.edit && view.note?.cid === view.edit ? view.note : null;
-    if (note) this.showEditor(note);
+    if (note) {
+      this.listHeld = true;
+      this.showEditor(note);
+    }
     this.renderChrome();
     this.relist(view.select ?? null);
     if (view.edit && this.shown[this.cursor] === view.edit) this.startEdit(true, note);
@@ -626,6 +632,10 @@ export class App {
    *  scheduling column, its values too. `sorting`: you've just sorted by
    *  one, and its values are what's missing. */
   private loadFacets(sorting = false): void {
+    if (this.listHeld) {
+      this.facetsSeq = -1; // read once the table is back
+      return;
+    }
     const { seq, ids, reading } = this.view;
     const gen = this.cache.gen;
     const run = ++this.facetsRun;
@@ -1007,6 +1017,14 @@ export class App {
   /** Back to the table, on the card you ended on. */
   private exitEdit(): void {
     this.editBack = false;
+    if (this.listHeld) {
+      this.listHeld = false;
+      // After the table shows again (below): its rows, then its facets.
+      queueMicrotask(() => {
+        this.list.refresh(true);
+        if (this.facetsSeq !== this.view.seq && this.facetsAfterCard === null) this.loadFacets();
+      });
+    }
     if (!this.edit.active) return;
     this.edit.close();
     (document.activeElement as HTMLElement | null)?.blur?.();
@@ -1032,6 +1050,7 @@ export class App {
   // --- list rows -----------------------------------------------------------------
 
   private needRows(cids: number[]): void {
+    if (this.listHeld) return; // asked again when the table is back
     for (const c of cids) if (!this.rowFor(c) && !this.rowsInFlight.has(c)) this.rowsWanted.add(c);
     if (this.rowsQueued || !this.rowsWanted.size) return;
     this.rowsQueued = true;
