@@ -48,6 +48,10 @@ RECOUNT_DELAY_MS = 300
 # loaded, and held long enough for it to draw once.
 WARM_SHOW_MS = 1500
 WARM_HOLD_MS = 400
+# Then the first real show stays transparent this long after the page
+# answers (a frame or two), and never longer than the most.
+REVEAL_MS = 30
+REVEAL_MAX_MS = 250
 # How long closing waits for the page to hand over an edit it hasn't saved.
 FLUSH_MS = 500
 
@@ -95,6 +99,7 @@ class SkimWindow(QDialog):
         self._loaded = False
         self._warmed = False
         self._warming = False
+        self._shown_for_real = False
         self._dirty = False
         # All, read ahead before the window was ever shown (prime): its
         # search runs again when it opens, in case the cards changed.
@@ -485,7 +490,18 @@ class SkimWindow(QDialog):
         self._warm_hide()  # opened mid-warm: shown for real
         if not self._loaded:
             self.load()
+        # The first real show after the off-screen one (_warm_show) starts
+        # transparent: macOS would show that show's last frame for a moment.
+        # Visible once the page has drawn what it's on now.
+        fade = self._warmed and not self._shown_for_real and not self.isVisible()
+        self._shown_for_real = True
+        if fade:
+            self.setWindowOpacity(0.0)
         self.show()
+        if fade:
+            self.web.evalWithCallback(
+                "0", lambda _: QTimer.singleShot(REVEAL_MS, lambda: self.setWindowOpacity(1.0)))
+            QTimer.singleShot(REVEAL_MAX_MS, lambda: self.setWindowOpacity(1.0))
         self.recount_soon()
         if focus:
             self.raise_()
