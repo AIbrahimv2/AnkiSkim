@@ -252,8 +252,10 @@ export class App {
         // Opened by e in a review: done, Skim closes and the review is
         // back (the save goes on: the page stays loaded while it's hidden).
         const back = this.editBack && !!this.view.back;
-        this.exitEdit();
+        // Close first: Python takes calls in order, so the window goes
+        // before the save (which, mid-review, redraws Anki's reviewer).
         if (back) void call("back", { close: true });
+        this.exitEdit();
       },
       flip: () => this.setSide(other(this.side)),
       help: () => this.chrome?.toggleHelp(),
