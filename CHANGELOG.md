@@ -10,6 +10,13 @@ All notable changes to this project are documented here. The format is based on
 - AnKing's new **#AK_Library** tag: a card's Library tags are named
   "AnKing Library" and listed first among its other tags. With Stepwise
   1.7 or later, the Library is one of your resource folders.
+- **Esc** leaves the editor: Esc stops typing, and Esc again is done, as
+  `q` is (`q` still works).
+
+### Changed
+
+- `e` in a review opens the editor straight away, without showing the
+  card list first.
 
 ## [1.3.0] - 2026-11-23
 

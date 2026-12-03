@@ -89,7 +89,7 @@ export class EditSession {
     this.mode = el("span", "edit-mode");
     this.typed = el("span", "edit-typed");
     const hints = el("span", "edit-hints");
-    for (const [keys, label] of [[["i"], "type"], [["Esc"], "stop typing"], [["J", "K"], "next / previous note"], [["q"], "done"], [["?"], "all keys"]] as const) {
+    for (const [keys, label] of [[["i"], "type"], [["Esc"], "stop typing"], [["J", "K"], "next / previous note"], [["Esc", "q"], "done"], [["?"], "all keys"]] as const) {
       const g = el("span", "hint");
       for (const k of keys) g.append(el("kbd", "", k));
       g.append(el("span", "hint-label", label));
@@ -127,6 +127,13 @@ export class EditSession {
     }
     this.show(r.note);
     return true;
+  }
+
+  /** Edit a note already in hand (e in a review sends it with the view),
+   *  with no wait: the fields are up before anything else is drawn. */
+  openNote(note: Note): void {
+    this.run++;
+    this.show(note);
   }
 
   private show(note: Note): void {

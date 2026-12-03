@@ -91,3 +91,12 @@ test("Ctrl keys, as Anki's web view reports them", () => {
   assert.deepEqual(k.feed(key("u", { ctrlKey: true }), "visual"), { kind: "format", what: "underline" });
   assert.equal(k.feed(key("c", { metaKey: true }), "normal"), undefined);
 });
+
+test("Esc in normal mode closes; with something typed it only cancels", () => {
+  const k = new Vim();
+  assert.deepEqual(type(k, ["Escape"]), { kind: "close" });
+  type(k, "2d");
+  assert.deepEqual(type(k, ["Escape"]), { kind: "escape" });
+  assert.deepEqual(type(k, ["Escape"], "visual"), { kind: "escape" });
+  assert.deepEqual(type(k, ["Escape"], "insert"), { kind: "escape" });
+});

@@ -152,7 +152,7 @@ def open_from_menu() -> None:
 def edit_from_review() -> None:
     """e in a review (keys.py): the card on screen, in Skim's editor, on
     the review's view as Cmd/Ctrl+Shift+B opens it (or on This review, if
-    the view you picked hasn't the card); q saves and closes Skim, back to
+    the view you picked hasn't the card); Esc or q saves and closes Skim, back to
     the review. Off a review, Anki's editor."""
     global _lens
     if mw.col is None:
@@ -169,7 +169,11 @@ def edit_from_review() -> None:
     if card.id not in view["card_ids"]:
         _lens = "session"
         view = _review_view(card, count=False)
-    view["extra"] = {**view["extra"], "edit": card.id}
+    # The note goes with the view, so the page opens the editor straight
+    # away instead of drawing the table and then asking for it.
+    from . import notes
+
+    view["extra"] = {**view["extra"], "edit": card.id, "note": notes.payload(mw.col, card.id)}
     open(back_label="the review", **view)
 
 

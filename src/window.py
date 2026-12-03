@@ -515,6 +515,7 @@ class SkimWindow(QDialog):
             self.flush()
             # e from a review asked for the editor once, not on every load.
             self._view.extra.pop("edit", None)
+            self._view.extra.pop("note", None)
             self._loaded = False
             self.load()
 

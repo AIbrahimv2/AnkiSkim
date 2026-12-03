@@ -13,7 +13,7 @@
 import { call } from "./bridge.ts";
 import { Cache } from "./cache.ts";
 import type { ChromeApi } from "./chrome/Chrome.tsx";
-import { EditSession } from "./edit/session.ts";
+import { EditSession, type Note } from "./edit/session.ts";
 import type { SymbolPair } from "./edit/symbols.ts";
 import { KeyCast } from "./keycast.ts";
 import { type Command, Keys } from "./keys.ts";
@@ -387,9 +387,13 @@ export class App {
     if (view.side) this.side = view.side;
     // e in a review: the card mustn't be filtered out.
     if (view.edit) this.filter = "all";
+    // The editor goes up first, so the table never shows on the way.
+    const note = view.edit && view.note?.cid === view.edit ? view.note : null;
+    if (note) this.showEditor(note);
     this.renderChrome();
     this.relist(view.select ?? null);
-    if (view.edit && this.shown[this.cursor] === view.edit) this.startEdit(true);
+    if (view.edit && this.shown[this.cursor] === view.edit) this.startEdit(true, note);
+    else if (note) this.exitEdit();
     clearTimeout(this.facetsTimer);
     if (this.facets && (this.sortValues || !extraOf(this.sort))) {
       this.facetsSeq = view.seq;
@@ -974,18 +978,30 @@ export class App {
 
   /** e: edit the card you're on. Its fields take the table's place, and
    *  the card beside them shows what you've changed. */
-  startEdit(fromReview = false): void {
+  startEdit(fromReview = false, note: Note | null = null): void {
     const cid = this.shown[this.cursor];
-    if (!cid || this.edit.active || this.wantLens !== null) return;
+    if (!cid || this.wantLens !== null) return;
+    if (this.edit.active && !note) return;
     this.editBack = fromReview;
     this.endSelection();
     this.keys.reset();
     this.holdCast();
+    if (note) {
+      this.edit.focus();
+      return;
+    }
     void this.edit.open(cid).then((ok) => {
       if (!ok) return;
       this.listPanel.hidden = true;
       this.appEl.classList.add("editing");
     }, () => {});
+  }
+
+  /** A note in hand: its fields in the table's place, at once. */
+  private showEditor(note: Note): void {
+    this.edit.openNote(note);
+    this.listPanel.hidden = true;
+    this.appEl.classList.add("editing");
   }
 
   /** Back to the table, on the card you ended on. */

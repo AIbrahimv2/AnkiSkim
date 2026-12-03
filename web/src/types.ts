@@ -1,3 +1,4 @@
+import type { Note } from "./edit/session.ts";
 import type { Side } from "./keys.ts";
 
 export type { Side };
@@ -38,6 +39,8 @@ export interface View {
   /** e in a review: this card opens in the editor, and q goes back to the
    *  review. */
   edit?: number;
+  /** Its note, so the editor opens without asking Python for it. */
+  note?: Note | null;
 }
 
 export type Lens = [key: string, label: string, count: number | null];

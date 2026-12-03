@@ -422,7 +422,11 @@ try:
     check(json.loads(js(FIELDS)) == ["The {{c1::brainstem}} has {{c2::three::number}} parts", "Extra"],
           "each field as it's stored")
     check(js(MODE) == "Normal" and js("!document.querySelector('.vim-cursor').hidden"), "in normal mode, with a block cursor")
-    check(api.is_open() and (press("Escape") or True) and api.is_open(), "Esc doesn't close Skim while editing")
+    press("Escape")
+    check(api.is_open() and wait_for("!document.querySelector('.app').classList.contains('editing')"),
+          "Esc in normal mode leaves the editor, not Skim")
+    press("e")
+    check(wait_for("document.querySelector('.app').classList.contains('editing')"), "and e edits again")
     press("d", "w")
     check(json.loads(js(FIELDS))[0] == "{{c1::brainstem}} has {{c2::three::number}} parts", "dw deletes a word")
     press("u")
@@ -737,13 +741,18 @@ try:
     window_back = api._window.back
     api._window.back = lambda close=False: backs.append(close)
     api.edit_from_review()
+    check(api._window._view.extra.get("note", {}).get("cid") == here.id,
+          "the note goes with the view, so the editor needn't ask for it")
     check(wait_for("document.querySelector('.app').classList.contains('editing')"),
           "e mid-review opens Skim with the note's fields")
     check(wait_for(f"{SHOWN} === {here.id}"), "on the card the reviewer is on")
     check(json.loads(js(FIELDS)) == list(col.get_note(here.nid).fields), "its note's fields")
     check(js(f"{LENS_ON}.startsWith('This review')"), "on This review, which has it")
-    press("q")
-    check(wait_for("!document.querySelector('.app').classList.contains('editing')"), "q leaves the editor")
+    press("i")
+    press("Escape")
+    check(js("document.querySelector('.app').classList.contains('editing')"), "Esc from typing stays in the editor")
+    press("Escape")
+    check(wait_for("!document.querySelector('.app').classList.contains('editing')"), "and Esc again leaves it")
     pump(0.2)
     check(backs == [True], "and closes Skim, back to the review, not to the table")
     press("e")

@@ -35,7 +35,7 @@ export type Command =
   | { kind: "scroll"; dir: 1 | -1 } // Ctrl-d/Ctrl-u
   | { kind: "save" }
   | { kind: "browse" } // gb: Anki's browser
-  | { kind: "close" } // q, ZZ: back to the cards
+  | { kind: "close" } // q, ZZ, Esc in normal mode: back to the cards
   | { kind: "help" };
 
 /** The bits of a key event the machine reads (a DOM KeyboardEvent fits). */
@@ -250,8 +250,12 @@ export class Vim {
         return this.done({ type: "find", ch: f.ch, till: f.till, back: k === "," ? !f.back : f.back });
       }
       case "Escape": {
+        // Esc with nothing to cancel (in normal mode, nothing typed
+        // toward a command) is done, like q: Esc from insert mode and Esc
+        // again closes the editor.
+        const idle = !visual && !this.typed;
         this.reset();
-        return { kind: "escape" };
+        return idle ? { kind: "close" } : { kind: "escape" };
       }
     }
 
