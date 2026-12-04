@@ -65,6 +65,16 @@
       "github": "AIbrahimv2/AnkiBare",
       "dirs": ["anki-bare", "ankibare"],
       "platforms": ["mac"]
+    },
+    {
+      "id": "quietsync",
+      "name": "Quiet Sync",
+      "emoji": "☁️",
+      "tagline": "Sync with AnkiWeb in the background, without the progress window",
+      "about": "Syncs after each study session, when you step away and when you switch apps, so your other devices always have your latest reviews. A small dot by Sync shows how it's going, and opening and closing Anki no longer wait on a sync window.",
+      "github": "AIbrahimv2/AnkiQuietSync",
+      "dirs": ["anki-quiet-sync", "quietsync"],
+      "platforms": ["mac", "win", "lin"]
     }
   ]
 }

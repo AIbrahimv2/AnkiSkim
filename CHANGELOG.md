@@ -24,6 +24,8 @@ All notable changes to this project are documented here. The format is based on
 
 ### Changed
 
+- The signature at the end of About is underlined in violet instead of red,
+  to match the add-ons' colours.
 - `e` in a review opens the editor straight away, without showing the
   card list first, and it's quick from the first card of a review: Skim
   gets ready as the review starts, and the card list waits until you're

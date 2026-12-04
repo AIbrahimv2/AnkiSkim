@@ -1,9 +1,9 @@
 // AIbrahimv2's signature, the sign-off at the end of About. Drawn from
 // assets/signature.svg (the strokes follow the text colour; the underline
-// keeps its red). Inline, so no add-on has to serve a file for it.
+// keeps its violet). Inline, so no add-on has to serve a file for it.
 //
 // It writes itself on, as in the Ownus app: when it comes into view the
-// strokes are inked one after another, left to right, then the red
+// strokes are inked one after another, left to right, then the violet
 // underline. The pen moves at one steady speed, so each stroke takes its
 // share of DRAW_MS by length. It all runs here (Web Animations), so it needs
 // no stylesheet. With reduced motion, or where the browser can't watch or
@@ -99,7 +99,7 @@ export function Signature(props: { label: string; className?: string }) {
         {STROKES.map((d) => (
           <path key={d} d={d} stroke="currentColor" strokeWidth={3.1} pathLength={1} style={style} />
         ))}
-        <path d={UNDERLINE} stroke="#ff2400" strokeWidth={3} pathLength={1} style={style} />
+        <path d={UNDERLINE} stroke="#7c5cff" strokeWidth={3} pathLength={1} style={style} />
       </g>
     </svg>
   );
